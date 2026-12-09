@@ -197,7 +197,7 @@ class GameActivity : AppCompatActivity() {
                         tragaperras = Tragaperras(
                             saldoInicial = datos.partida.saldoFinal,
                             boteInicial = cantidad,
-                            generador = GeneradorSimbolos { Simbolo.HAMBURGUESA } // PARA PODER PROBAR
+                            generador = GeneradorSimbolos { Simbolo.OVNI } // PARA PODER PROBAR
                         )
                         actualizarMarcadores()
                         activarJuego(true)
@@ -318,9 +318,18 @@ class GameActivity : AppCompatActivity() {
                 repositorio.guardarTirada(actualizada)
                     .subscribe({}, { error -> Log.e(TAG, "No se pudo guardar la tirada", error) })
             }
-            EstadoPartida.DERROTA -> terminarPartida(
-                repositorio.terminarConDerrota(partidaActual, resultado.saldoDespues, ReglasJuego.SALDO_INICIAL)
-            )
+            EstadoPartida.DERROTA -> {
+                terminarPartida(
+                    repositorio.terminarConDerrota(partidaActual, resultado.saldoDespues, ReglasJuego.SALDO_INICIAL)
+                )
+                // Bote común: +100 en el servidor. Tampoco va a [suscripciones]: aunque se salga, la suma debe llegar
+                bote.sumar(ReglasJuego.INCREMENTO_BOTE)
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .subscribe(
+                        { nuevo -> tragaperras.actualizarBote(nuevo) },
+                        { error -> Log.e(TAG, "No se pudo sumar la derrota al bote", error) }
+                    )
+            }
             EstadoPartida.VICTORIA -> terminarPartida(
                 repositorio.terminarConVictoria(
                     partidaActual, resultado.saldoDespues,

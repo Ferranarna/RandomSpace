@@ -15,4 +15,10 @@ class BoteRepository(
     /** Cantidad actual del bote. El token se pide en cada llamada porque caduca a la hora. */
     fun leer(): Single<Int> =
         sesion.token().flatMap { token -> api.leer(token) }
+
+    /** Suma [cantidad] al bote en el servidor (al perder una partida). Devuelve el bote resultante. */
+    fun sumar(cantidad: Int): Single<Int> =
+        sesion.token().flatMap { token ->
+            api.sumar(token, mapOf(".sv" to mapOf("increment" to cantidad)))
+        }
 }
