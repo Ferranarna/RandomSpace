@@ -123,7 +123,14 @@
     <string name="menu_idioma">LANGUAGE</string>
     <string name="idioma_titulo">Choose the language</string>
     <string name="idioma_sistema">Device language</string>
+
     <!-- Cada idioma se escribe en su propio idioma, se vea la app como se vea: no se traducen -->
     <string name="idioma_es" translatable="false">Español</string>
     <string name="idioma_en" translatable="false">English</string>
+
+    <!-- Bote común: sin conexión -->
+    <string name="sin_conexion_titulo">NO CONNECTION</string>
+    <string name="sin_conexion_mensaje">The jackpot is shared by all players, so you need internet to play.</string>
+    <string name="btn_reintentar">RETRY</string>
+
 </resources>

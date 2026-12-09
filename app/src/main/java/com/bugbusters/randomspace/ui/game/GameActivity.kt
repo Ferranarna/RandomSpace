@@ -49,6 +49,8 @@ import com.bugbusters.randomspace.ui.EstrellasView
 import com.bugbusters.randomspace.audio.SonidosRodillos
 import android.text.format.DateUtils
 import androidx.core.content.edit
+import androidx.appcompat.app.AlertDialog
+import com.bugbusters.randomspace.data.repository.BoteRepository
 
 
 /**
@@ -202,7 +204,10 @@ class GameActivity : AppCompatActivity() {
                         actualizarMarcadores()
                         activarJuego(true)
                     },
-                    { error -> mostrarError("No se pudo cargar la partida", error) }
+                    { error ->
+                        if (BoteRepository.esSinConexion(error)) avisarSinConexion { cargarPartida() }
+                        else mostrarError("No se pudo cargar la partida", error)
+                    }
                 )
         )
     }
@@ -251,7 +256,30 @@ class GameActivity : AppCompatActivity() {
         return ahora
     }
 
+    // Antes de cada tirada se lee el bote: comprueba que hay conexión con Firebase y parte del bote real
     private fun girar() {
+        if (partida == null || animador.girando) return
+        activarJuego(false)   // evita dobles pulsaciones mientras llega la respuesta
+        suscripciones.add(
+            bote.leer()
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                    { cantidad ->
+                        tragaperras.actualizarBote(cantidad)
+                        findViewById<TextView>(R.id.tvBote).text = formatear(cantidad)
+                        activarJuego(true)
+                        tirar()
+                    },
+                    { error ->
+                        activarJuego(true)
+                        if (BoteRepository.esSinConexion(error)) avisarSinConexion { girar() }
+                        else mostrarError("No se pudo leer el bote", error)
+                    }
+                )
+        )
+    }
+
+    private fun tirar() {
         val partidaActual = partida ?: return
         if (animador.girando) return
 
@@ -414,6 +442,21 @@ class GameActivity : AppCompatActivity() {
     private fun mostrarError(mensaje: String, error: Throwable) {
         Log.e(TAG, mensaje, error)
         if (!isDestroyed) Toast.makeText(this, R.string.error_base_datos, Toast.LENGTH_SHORT).show()
+    }
+
+    /**
+     * Sin conexión no se juega: con un bote común, jugar offline daría datos contradictorios.
+     * Reintentar repite lo que falló; Volver lleva al inicio.
+     */
+    private fun avisarSinConexion(reintentar: () -> Unit) {
+        if (isFinishing || isDestroyed) return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.sin_conexion_titulo)
+            .setMessage(R.string.sin_conexion_mensaje)
+            .setCancelable(false)
+            .setPositiveButton(R.string.btn_reintentar) { _, _ -> reintentar() }
+            .setNegativeButton(R.string.btn_volver) { _, _ -> MainActivity.irAlInicio(this) }
+            .show()
     }
 
     //Bote, saldo y apuesta actuales.

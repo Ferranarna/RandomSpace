@@ -3,6 +3,8 @@ package com.bugbusters.randomspace.data.repository
 import com.bugbusters.randomspace.data.remote.BoteApi
 import io.reactivex.rxjava3.core.Single
 import retrofit2.HttpException
+import com.google.firebase.FirebaseNetworkException
+import java.io.IOException
 
 /**
  * Bote común de todos los jugadores, guardado en Firebase.
@@ -49,8 +51,12 @@ class BoteRepository(
     /** Otro jugador cambió el bote entre la lectura y la escritura. */
     private class BoteCambiado : Exception("El bote ha cambiado; se vuelve a leer")
 
-    private companion object {
-        const val HTTP_VERSION_CAMBIADA = 412
-        const val MAX_REINTENTOS = 5L
+    companion object {
+        private const val HTTP_VERSION_CAMBIADA = 412
+        private const val MAX_REINTENTOS = 5L
+
+        /** true si el error es por no poder llegar al servidor (sin red, sin DNS, tiempo agotado...). */
+        fun esSinConexion(error: Throwable): Boolean =
+            error is IOException || error is FirebaseNetworkException
     }
 }

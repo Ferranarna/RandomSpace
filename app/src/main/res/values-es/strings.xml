@@ -121,4 +121,10 @@
     <string name="menu_idioma">IDIOMA</string>
     <string name="idioma_titulo">Elige el idioma</string>
     <string name="idioma_sistema">Idioma del dispositivo</string>
+
+    <!-- Bote común: sin conexión -->
+    <string name="sin_conexion_titulo">SIN CONEXIÓN</string>
+    <string name="sin_conexion_mensaje">El bote es común a todos los jugadores: hace falta internet para jugar.</string>
+    <string name="btn_reintentar">REINTENTAR</string>
+
 </resources>
