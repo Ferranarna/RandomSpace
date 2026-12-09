@@ -92,6 +92,15 @@ class MainActivity : AppCompatActivity() {
                     { error -> Log.e(TAG, "No se pudieron cargar los datos de inicio", error) }
                 )
         )
+        // PROVISIONAL (bote común): comprobar que llega el bote de Firebase. Se quitará en el paso 4.
+        suscripciones.add(
+            (application as RandomSpaceApp).bote.leer()
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                    { cantidad -> Log.d(TAG, "Bote de Firebase: $cantidad") },
+                    { error -> Log.e(TAG, "No se pudo leer el bote", error) }
+                )
+        )
     }
 
     override fun onDestroy() {
