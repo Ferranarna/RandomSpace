@@ -126,4 +126,10 @@ class TragaperrasTest {
         // Apuesta mínima (multiplicador 1): el premio es el bote que llegó del servidor, no el inicial
         assertEquals(2500, resultado.variacion)
     }
+
+    @Test
+    fun elPremioGordoMultiplicaElBotePorLaApuesta() {
+        assertEquals(1000, Tragaperras.premioGordo(1000, 10))  // apuesta mínima: x1
+        assertEquals(3600, Tragaperras.premioGordo(1200, 30))  // apuesta 30: x3
+    }
 }

@@ -72,6 +72,7 @@
     <string name="btn_empezar">START!</string>
     <string name="nombre_vacio">Enter a name to continue</string>
     <string name="error_base_datos">The data could not be saved. Please try again</string>
+    <string name="error_cobrar_bote">The jackpot could not be claimed. This spin does not count, please try again</string>
 
     <!-- Inicio de sesión -->
     <string name="btn_google">SIGN IN WITH GOOGLE</string>

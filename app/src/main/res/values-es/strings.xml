@@ -70,6 +70,7 @@
     <string name="btn_empezar">¡EMPEZAR!</string>
     <string name="nombre_vacio">Escribe un nombre para continuar</string>
     <string name="error_base_datos">No se han podido guardar los datos. Inténtalo de nuevo</string>
+    <string name="error_cobrar_bote">No se ha podido cobrar el bote. Esta tirada no cuenta, vuelve a intentarlo</string>
 
     <!-- Inicio de sesión -->
     <string name="btn_google">ENTRAR CON GOOGLE</string>

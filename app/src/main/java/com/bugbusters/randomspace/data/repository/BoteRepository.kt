@@ -2,6 +2,7 @@ package com.bugbusters.randomspace.data.repository
 
 import com.bugbusters.randomspace.data.remote.BoteApi
 import io.reactivex.rxjava3.core.Single
+import retrofit2.HttpException
 
 /**
  * Bote común de todos los jugadores, guardado en Firebase.
@@ -21,4 +22,35 @@ class BoteRepository(
         sesion.token().flatMap { token ->
             api.sumar(token, mapOf(".sv" to mapOf("increment" to cantidad)))
         }
+
+    /**
+     * Se lleva el bote: lo deja en [boteInicial] solo si nadie lo ha cambiado desde que se leyó.
+     * Si otro jugador lo cambia entre la lectura y la escritura (412), se repite desde la lectura.
+     * Devuelve la cantidad realmente cobrada.
+     */
+    fun cobrar(boteInicial: Int): Single<Int> =
+        sesion.token().flatMap { token ->
+            api.leerConVersion(token).flatMap { lectura ->
+                val cobrado = lectura.body()
+                val version = lectura.headers()["ETag"]
+                if (!lectura.isSuccessful || cobrado == null || version == null) {
+                    throw HttpException(lectura)
+                }
+                api.cobrar(token, version, boteInicial).map { escritura ->
+                    when {
+                        escritura.isSuccessful -> cobrado
+                        escritura.code() == HTTP_VERSION_CAMBIADA -> throw BoteCambiado()
+                        else -> throw HttpException(escritura)
+                    }
+                }
+            }
+        }.retry(MAX_REINTENTOS) { error -> error is BoteCambiado }
+
+    /** Otro jugador cambió el bote entre la lectura y la escritura. */
+    private class BoteCambiado : Exception("El bote ha cambiado; se vuelve a leer")
+
+    private companion object {
+        const val HTTP_VERSION_CAMBIADA = 412
+        const val MAX_REINTENTOS = 5L
+    }
 }
