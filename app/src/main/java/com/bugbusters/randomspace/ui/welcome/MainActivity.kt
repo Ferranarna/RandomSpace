@@ -32,6 +32,8 @@ class MainActivity : AppCompatActivity() {
 
     private val repositorio by lazy { (application as RandomSpaceApp).repositorio }
 
+    private val bote by lazy { (application as RandomSpaceApp).bote }
+
     // Consultas a la BD en marcha: se cancelan en onDestroy para no tocar una pantalla ya cerrada
     private val suscripciones = CompositeDisposable()
 
@@ -62,7 +64,6 @@ class MainActivity : AppCompatActivity() {
         mostrarDatos(
             usuario = intent.getStringExtra("nombre") ?: "",
             monedas = "",
-            bote = "",
             fechas = emptyList(),
             puntos = emptyList()
         )
@@ -92,13 +93,17 @@ class MainActivity : AppCompatActivity() {
                     { error -> Log.e(TAG, "No se pudieron cargar los datos de inicio", error) }
                 )
         )
-        // PROVISIONAL (bote común): comprobar que llega el bote de Firebase. Se quitará en el paso 4.
+        // Bote común: se lee de Firebase cada vez que se vuelve a esta pantalla
         suscripciones.add(
-            (application as RandomSpaceApp).bote.leer()
+            bote.leer()
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
-                    { cantidad -> Log.d(TAG, "Bote de Firebase: $cantidad") },
-                    { error -> Log.e(TAG, "No se pudo leer el bote", error) }
+                    { cantidad -> mostrarBote(cantidad) },
+                    { error ->
+                        Log.e(TAG, "No se pudo leer el bote", error)
+                        boteMostrado = null
+                        findViewById<TextView>(R.id.tvBote).setText(R.string.bote_desconocido)
+                    }
                 )
         )
     }
@@ -114,11 +119,18 @@ class MainActivity : AppCompatActivity() {
         mostrarDatos(
             usuario = datos.jugador.nombre,
             monedas = GameActivity.formatear(datos.jugador.saldo),
-            bote = GameActivity.formatear(datos.bote.cantidad),
             fechas = datos.mejoresPartidas.map { GameActivity.formatearFecha(it.fecha) },
             puntos = datos.mejoresPartidas.map { GameActivity.formatear(it.saldoFinal) }
         )
-        animarBote(datos.bote.cantidad)
+    }
+
+    // Pinta el bote de Firebase: si ha subido desde la última vez, sube contando; si no, se escribe tal cual
+    private fun mostrarBote(cantidad: Int) {
+        val anterior = boteMostrado
+        if (anterior == null || cantidad <= anterior) {
+            findViewById<TextView>(R.id.tvBote).text = GameActivity.formatear(cantidad)
+        }
+        animarBote(cantidad)
     }
 
     // Si el bote ha subido desde la última vez que se vio (por una derrota), sube contando y la moneda gira
@@ -137,12 +149,11 @@ class MainActivity : AppCompatActivity() {
      * Solo cambia textos: el diseño está en activity_main.xml.
      */
     private fun mostrarDatos(
-        usuario: String, monedas: String, bote: String,
+        usuario: String, monedas: String,
         fechas: List<String>, puntos: List<String>
     ) {
         findViewById<TextView>(R.id.tvUsuario).text = usuario
         findViewById<TextView>(R.id.tvMonedas).text = monedas
-        findViewById<TextView>(R.id.tvBote).text = bote
 
         // Las filas de "tus mejores partidas"
         val tvFechas = listOf(R.id.tvFecha1, R.id.tvFecha2, R.id.tvFecha3, R.id.tvFecha4, R.id.tvFecha5)

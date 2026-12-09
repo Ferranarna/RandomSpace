@@ -6,6 +6,7 @@
     <!-- Pantalla de inicio. -->
     <string name="app_name">RANDOM SPACE</string>
     <string name="bote_titulo">"JACKPOT: "</string>
+    <string name="bote_desconocido" translatable="false">---</string>
     <string name="user_titulo">"USER: "</string>
     <string name="tus_mejores_partidas">TOP WINS:</string>
     <string name="btn_jugar">PLAY!</string>

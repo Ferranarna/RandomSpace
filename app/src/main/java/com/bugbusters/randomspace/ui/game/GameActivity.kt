@@ -60,6 +60,8 @@ class GameActivity : AppCompatActivity() {
 
     private val repositorio by lazy { (application as RandomSpaceApp).repositorio }
 
+    private val bote by lazy { (application as RandomSpaceApp).bote }
+
     // Lecturas en marcha: se cancelan en onDestroy para no tocar una pantalla ya cerrada
     private val suscripciones = CompositeDisposable()
 
@@ -154,7 +156,10 @@ class GameActivity : AppCompatActivity() {
     // Al volver desde Victoria o Derrota se muestran ya el bote y el saldo de la partida nueva
     override fun onResume() {
         super.onResume()
-        if (::tragaperras.isInitialized) actualizarMarcadores()
+        if (::tragaperras.isInitialized) {
+            actualizarMarcadores()
+            refrescarBote()
+        }
         mostrarBienvenida()
         // Si se cortó un giro al salir de la pantalla, ahora se enseña su resultado
         // Si se cortó un giro al salir de la pantalla, ahora se enseña su resultado
@@ -178,22 +183,42 @@ class GameActivity : AppCompatActivity() {
     }
 
     // Recupera la partida en curso (o crea una) y arranca la tragaperras con su saldo y el bote activo
+    // Recupera la partida en curso (o crea una) de SQLite y el bote común de Firebase, a la vez
     private fun cargarPartida() {
         suscripciones.add(
-            repositorio.cargarPartida(ReglasJuego.SALDO_INICIAL)
+            Single.zip(
+                repositorio.cargarPartida(ReglasJuego.SALDO_INICIAL),
+                bote.leer()
+            ) { datos, cantidad -> datos to cantidad }
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
-                    { datos ->
+                    { (datos, cantidad) ->
                         partida = datos.partida
                         tragaperras = Tragaperras(
                             saldoInicial = datos.partida.saldoFinal,
-                            boteInicial = datos.bote.cantidad,
+                            boteInicial = cantidad,
                             generador = GeneradorSimbolos { Simbolo.HAMBURGUESA } // PARA PODER PROBAR
                         )
                         actualizarMarcadores()
                         activarJuego(true)
                     },
                     { error -> mostrarError("No se pudo cargar la partida", error) }
+                )
+        )
+    }
+
+    // Vuelve a leer el bote común: otro jugador puede haberlo cambiado desde la última vez
+    private fun refrescarBote() {
+        if (!::tragaperras.isInitialized) return
+        suscripciones.add(
+            bote.leer()
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                    { cantidad ->
+                        tragaperras.actualizarBote(cantidad)
+                        findViewById<TextView>(R.id.tvBote).text = formatear(cantidad)
+                    },
+                    { error -> Log.e(TAG, "No se pudo actualizar el bote", error) }
                 )
         )
     }
@@ -270,9 +295,12 @@ class GameActivity : AppCompatActivity() {
             EstadoPartida.VICTORIA -> abrirVictoria(resultado, boteAntes, partidaActual)
             EstadoPartida.DERROTA -> efectoPantalla(R.color.red, sacudir = true, intensidad = 0.5f) { abrirDerrota(resultado, boteAntes) }
             // Una tirada normal en la que se pierden monedas también "duele", pero más suave
-            EstadoPartida.EN_CURSO -> when {
-                resultado.variacion < 0 -> efectoPantalla(R.color.red, sacudir = true, intensidad = 0.3f)
-                resultado.variacion > 0 -> lanzarEstrellas()
+            EstadoPartida.EN_CURSO -> {
+                when {
+                    resultado.variacion < 0 -> efectoPantalla(R.color.red, sacudir = true, intensidad = 0.3f)
+                    resultado.variacion > 0 -> lanzarEstrellas()
+                }
+                refrescarBote()
             }
         }
     }

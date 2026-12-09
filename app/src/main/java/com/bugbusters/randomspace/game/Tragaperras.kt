@@ -16,6 +16,11 @@ class Tragaperras(
 
     fun puedeGirar(): Boolean = saldo >= apuesta
 
+    /** Pone el bote al valor real del servidor: otros jugadores lo cambian mientras juegas. */
+    fun actualizarBote(cantidad: Int) {
+        bote = cantidad
+    }
+
     fun aumentarApuesta(): Boolean {
         val nueva = apuesta + ReglasJuego.PASO_APUESTA
         if (nueva > ReglasJuego.APUESTA_MAXIMA || nueva > saldo) return false
