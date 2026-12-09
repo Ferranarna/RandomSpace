@@ -11,6 +11,8 @@ import com.bugbusters.randomspace.data.remote.ClienteFirebase
 import com.bugbusters.randomspace.data.repository.SesionRepository
 import com.google.firebase.auth.FirebaseAuth
 import retrofit2.Retrofit
+import com.bugbusters.randomspace.data.remote.BoteApi
+import com.bugbusters.randomspace.data.repository.BoteRepository
 
 /**
  * Aplicación: crea una sola vez la base de datos y el repositorio que comparten todas las pantallas.
@@ -29,6 +31,11 @@ class RandomSpaceApp : Application() {
 
     // Retrofit compartido: los repositorios del top 10 y del bote crean sus llamadas a partir de él
     val retrofit: Retrofit by lazy { ClienteFirebase.crear() }
+
+    // Bote común en Firebase, compartido por todas las pantallas
+    val bote: BoteRepository by lazy {
+        BoteRepository(retrofit.create(BoteApi::class.java), sesion)
+    }
 
     override fun onCreate() {
         super.onCreate()

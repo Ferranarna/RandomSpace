@@ -16,6 +16,11 @@ class Tragaperras(
 
     fun puedeGirar(): Boolean = saldo >= apuesta
 
+    /** Pone el bote al valor real del servidor: otros jugadores lo cambian mientras juegas. */
+    fun actualizarBote(cantidad: Int) {
+        bote = cantidad
+    }
+
     fun aumentarApuesta(): Boolean {
         val nueva = apuesta + ReglasJuego.PASO_APUESTA
         if (nueva > ReglasJuego.APUESTA_MAXIMA || nueva > saldo) return false
@@ -38,7 +43,7 @@ class Tragaperras(
         val multiplicador = apuesta / ReglasJuego.APUESTA_MINIMA
 
         val premio = if (combinacion == Combinacion.PREMIO_GORDO) {
-            if (ReglasJuego.BOTE_SE_MULTIPLICA) bote * multiplicador else bote
+            premioGordo(bote, apuesta)
         } else {
             combinacion.valorBase * multiplicador
         }
@@ -72,6 +77,14 @@ class Tragaperras(
     private fun ajustarApuesta() {
         if (apuesta > saldo) {
             apuesta = maxOf(ReglasJuego.APUESTA_MINIMA, saldo / ReglasJuego.PASO_APUESTA * ReglasJuego.PASO_APUESTA)
+        }
+    }
+
+    companion object {
+        /** Lo que se cobra al ganar: el bote × (apuesta / 10), si la regla multiplica el bote. */
+        fun premioGordo(bote: Int, apuesta: Int): Int {
+            val multiplicador = apuesta / ReglasJuego.APUESTA_MINIMA
+            return if (ReglasJuego.BOTE_SE_MULTIPLICA) bote * multiplicador else bote
         }
     }
 }

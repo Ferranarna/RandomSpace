@@ -6,6 +6,7 @@
     <!-- Pantalla de inicio. -->
     <string name="app_name">RANDOM SPACE</string>
     <string name="bote_titulo">"JACKPOT: "</string>
+    <string name="bote_desconocido" translatable="false">---</string>
     <string name="user_titulo">"USER: "</string>
     <string name="tus_mejores_partidas">TOP WINS:</string>
     <string name="btn_jugar">PLAY!</string>
@@ -71,6 +72,7 @@
     <string name="btn_empezar">START!</string>
     <string name="nombre_vacio">Enter a name to continue</string>
     <string name="error_base_datos">The data could not be saved. Please try again</string>
+    <string name="error_cobrar_bote">The jackpot could not be claimed. This spin does not count, please try again</string>
 
     <!-- Inicio de sesión -->
     <string name="btn_google">SIGN IN WITH GOOGLE</string>
@@ -121,7 +123,14 @@
     <string name="menu_idioma">LANGUAGE</string>
     <string name="idioma_titulo">Choose the language</string>
     <string name="idioma_sistema">Device language</string>
+
     <!-- Cada idioma se escribe en su propio idioma, se vea la app como se vea: no se traducen -->
     <string name="idioma_es" translatable="false">Español</string>
     <string name="idioma_en" translatable="false">English</string>
+
+    <!-- Bote común: sin conexión -->
+    <string name="sin_conexion_titulo">NO CONNECTION</string>
+    <string name="sin_conexion_mensaje">The jackpot is shared by all players, so you need internet to play.</string>
+    <string name="btn_reintentar">RETRY</string>
+
 </resources>
