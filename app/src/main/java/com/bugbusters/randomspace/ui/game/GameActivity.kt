@@ -49,6 +49,8 @@ import com.bugbusters.randomspace.ui.EstrellasView
 import com.bugbusters.randomspace.audio.SonidosRodillos
 import android.text.format.DateUtils
 import androidx.core.content.edit
+import androidx.appcompat.app.AlertDialog
+import com.bugbusters.randomspace.data.repository.BoteRepository
 
 
 /**
@@ -59,6 +61,8 @@ import androidx.core.content.edit
 class GameActivity : AppCompatActivity() {
 
     private val repositorio by lazy { (application as RandomSpaceApp).repositorio }
+
+    private val bote by lazy { (application as RandomSpaceApp).bote }
 
     // Lecturas en marcha: se cancelan en onDestroy para no tocar una pantalla ya cerrada
     private val suscripciones = CompositeDisposable()
@@ -154,7 +158,10 @@ class GameActivity : AppCompatActivity() {
     // Al volver desde Victoria o Derrota se muestran ya el bote y el saldo de la partida nueva
     override fun onResume() {
         super.onResume()
-        if (::tragaperras.isInitialized) actualizarMarcadores()
+        if (::tragaperras.isInitialized) {
+            actualizarMarcadores()
+            refrescarBote()
+        }
         mostrarBienvenida()
         // Si se cortó un giro al salir de la pantalla, ahora se enseña su resultado
         // Si se cortó un giro al salir de la pantalla, ahora se enseña su resultado
@@ -178,22 +185,45 @@ class GameActivity : AppCompatActivity() {
     }
 
     // Recupera la partida en curso (o crea una) y arranca la tragaperras con su saldo y el bote activo
+    // Recupera la partida en curso (o crea una) de SQLite y el bote común de Firebase, a la vez
     private fun cargarPartida() {
         suscripciones.add(
-            repositorio.cargarPartida(ReglasJuego.SALDO_INICIAL)
+            Single.zip(
+                repositorio.cargarPartida(ReglasJuego.SALDO_INICIAL),
+                bote.leer()
+            ) { datos, cantidad -> datos to cantidad }
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
-                    { datos ->
+                    { (datos, cantidad) ->
                         partida = datos.partida
                         tragaperras = Tragaperras(
                             saldoInicial = datos.partida.saldoFinal,
-                            boteInicial = datos.bote.cantidad,
+                            boteInicial = cantidad,
                             generador = GeneradorSimbolos { Simbolo.HAMBURGUESA } // PARA PODER PROBAR
                         )
                         actualizarMarcadores()
                         activarJuego(true)
                     },
-                    { error -> mostrarError("No se pudo cargar la partida", error) }
+                    { error ->
+                        if (BoteRepository.esSinConexion(error)) avisarSinConexion { cargarPartida() }
+                        else mostrarError("No se pudo cargar la partida", error)
+                    }
+                )
+        )
+    }
+
+    // Vuelve a leer el bote común: otro jugador puede haberlo cambiado desde la última vez
+    private fun refrescarBote() {
+        if (!::tragaperras.isInitialized) return
+        suscripciones.add(
+            bote.leer()
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                    { cantidad ->
+                        tragaperras.actualizarBote(cantidad)
+                        findViewById<TextView>(R.id.tvBote).text = formatear(cantidad)
+                    },
+                    { error -> Log.e(TAG, "No se pudo actualizar el bote", error) }
                 )
         )
     }
@@ -226,7 +256,30 @@ class GameActivity : AppCompatActivity() {
         return ahora
     }
 
+    // Antes de cada tirada se lee el bote: comprueba que hay conexión con Firebase y parte del bote real
     private fun girar() {
+        if (partida == null || animador.girando) return
+        activarJuego(false)   // evita dobles pulsaciones mientras llega la respuesta
+        suscripciones.add(
+            bote.leer()
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                    { cantidad ->
+                        tragaperras.actualizarBote(cantidad)
+                        findViewById<TextView>(R.id.tvBote).text = formatear(cantidad)
+                        activarJuego(true)
+                        tirar()
+                    },
+                    { error ->
+                        activarJuego(true)
+                        if (BoteRepository.esSinConexion(error)) avisarSinConexion { girar() }
+                        else mostrarError("No se pudo leer el bote", error)
+                    }
+                )
+        )
+    }
+
+    private fun tirar() {
         val partidaActual = partida ?: return
         if (animador.girando) return
 
@@ -240,10 +293,13 @@ class GameActivity : AppCompatActivity() {
         // La BD se guarda ya: si se sale a mitad de la animación, la tirada no se pierde
         guardar(partidaActual, resultado)
 
+        // Victoria: el bote se cobra YA en el servidor, mientras giran los rodillos (otro podría llevárselo antes)
+        val cobro = if (resultado.estado == EstadoPartida.VICTORIA) cobrarVictoria(partidaActual, resultado) else null
+
         // Mientras giran no se puede tocar nada, y el resultado se enseña cuando paren los rodillos
         activarJuego(false)
         ocultarMensajes()
-        pendiente = { terminarGiro(resultado, boteAntes, partidaActual) }
+        pendiente = { terminarGiro(resultado, boteAntes, partidaActual, cobro) }
         animador.girar(resultado.rodillos, object : EscuchaGiro {
             // suena al empezar y al parar cada rodillo
             override fun alEmpezar() = sonidos.empezarGiro()
@@ -258,7 +314,10 @@ class GameActivity : AppCompatActivity() {
             }
         })
     }
-    private fun terminarGiro(resultado: ResultadoTirada, boteAntes: Int, partidaActual: Partida) {
+    private fun terminarGiro(
+        resultado: ResultadoTirada, boteAntes: Int, partidaActual: Partida,
+        cobro: Single<Pair<ResultadoTirada, Int>>?
+    ) {
         // En victoria o derrota no hacen falta los carteles: esos datos ya se ven en su pantalla
         if (resultado.estado == EstadoPartida.EN_CURSO) mostrarResultado(resultado) else prepararBienvenida()
         // En victoria o derrota la tragaperras ya se ha reiniciado: esos marcadores se actualizan al volver a esta pantalla
@@ -267,12 +326,15 @@ class GameActivity : AppCompatActivity() {
         if (partida != null) activarJuego(true)
 
         when (resultado.estado) {
-            EstadoPartida.VICTORIA -> abrirVictoria(resultado, boteAntes, partidaActual)
+            EstadoPartida.VICTORIA -> esperarCobro(cobro, partidaActual)
             EstadoPartida.DERROTA -> efectoPantalla(R.color.red, sacudir = true, intensidad = 0.5f) { abrirDerrota(resultado, boteAntes) }
             // Una tirada normal en la que se pierden monedas también "duele", pero más suave
-            EstadoPartida.EN_CURSO -> when {
-                resultado.variacion < 0 -> efectoPantalla(R.color.red, sacudir = true, intensidad = 0.3f)
-                resultado.variacion > 0 -> lanzarEstrellas()
+            EstadoPartida.EN_CURSO -> {
+                when {
+                    resultado.variacion < 0 -> efectoPantalla(R.color.red, sacudir = true, intensidad = 0.3f)
+                    resultado.variacion > 0 -> lanzarEstrellas()
+                }
+                refrescarBote()
             }
         }
     }
@@ -290,15 +352,20 @@ class GameActivity : AppCompatActivity() {
                 repositorio.guardarTirada(actualizada)
                     .subscribe({}, { error -> Log.e(TAG, "No se pudo guardar la tirada", error) })
             }
-            EstadoPartida.DERROTA -> terminarPartida(
-                repositorio.terminarConDerrota(partidaActual, resultado.saldoDespues, ReglasJuego.SALDO_INICIAL)
-            )
-            EstadoPartida.VICTORIA -> terminarPartida(
-                repositorio.terminarConVictoria(
-                    partidaActual, resultado.saldoDespues,
-                    ReglasJuego.SALDO_INICIAL, ReglasJuego.BOTE_INICIAL, ReglasJuego.INCREMENTO_BOTE
+            EstadoPartida.DERROTA -> {
+                terminarPartida(
+                    repositorio.terminarConDerrota(partidaActual, resultado.saldoDespues, ReglasJuego.SALDO_INICIAL)
                 )
-            )
+                // Bote común: +100 en el servidor. Tampoco va a [suscripciones]: aunque se salga, la suma debe llegar
+                bote.sumar(ReglasJuego.INCREMENTO_BOTE)
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .subscribe(
+                        { nuevo -> tragaperras.actualizarBote(nuevo) },
+                        { error -> Log.e(TAG, "No se pudo sumar la derrota al bote", error) }
+                    )
+            }
+            // La victoria se guarda en cobrarVictoria: hasta que responde el servidor no se sabe el premio real
+            EstadoPartida.VICTORIA -> Unit
         }
     }
 
@@ -317,6 +384,57 @@ class GameActivity : AppCompatActivity() {
             )
     }
 
+    /**
+     * Se lleva el bote común. La petición se lanza ya y, con lo cobrado de verdad, se recalcula el premio
+     * y se cierra la partida en SQLite.
+     * cache(): la petición se hace UNA sola vez; terminarGiro se suscribe después y recibe el mismo resultado.
+     */
+    private fun cobrarVictoria(
+        partidaActual: Partida,
+        resultado: ResultadoTirada
+    ): Single<Pair<ResultadoTirada, Int>> {
+        partida = null
+        activarJuego(false)
+        val saldoAntes = resultado.saldoDespues - resultado.variacion
+
+        val cobro = bote.cobrar(ReglasJuego.BOTE_INICIAL)
+            .map { cobrado ->
+                val premio = Tragaperras.premioGordo(cobrado, resultado.apuesta)
+                resultado.copy(variacion = premio, saldoDespues = saldoAntes + premio) to cobrado
+            }
+            .observeOn(AndroidSchedulers.mainThread())
+            .cache()
+
+        // Escritura: no va a [suscripciones], debe terminar aunque se salga de la pantalla
+        cobro.subscribe(
+            { (real, _) ->
+                terminarPartida(
+                    repositorio.terminarConVictoria(
+                        partidaActual, real.saldoDespues,
+                        ReglasJuego.SALDO_INICIAL, ReglasJuego.BOTE_INICIAL, ReglasJuego.INCREMENTO_BOTE
+                    )
+                )
+            },
+            { error -> Log.e(TAG, "No se pudo cobrar el bote", error) }
+        )
+        return cobro
+    }
+
+    // Abre la pantalla de victoria cuando el servidor confirma el cobro (si ya respondió, al momento)
+    private fun esperarCobro(cobro: Single<Pair<ResultadoTirada, Int>>?, partidaActual: Partida) {
+        if (cobro == null) return
+        suscripciones.add(
+            cobro.subscribe(
+                { (real, cobrado) -> abrirVictoria(real, cobrado, partidaActual) },
+                {
+                    // No se pudo cobrar: la victoria no cuenta y se recarga la partida tal como estaba
+                    Toast.makeText(this, R.string.error_cobrar_bote, Toast.LENGTH_LONG).show()
+                    cargarPartida()
+                }
+            )
+        )
+    }
+
     private fun activarJuego(activo: Boolean) {
         botonesJuego.forEach { it.isEnabled = activo }
     }
@@ -324,6 +442,21 @@ class GameActivity : AppCompatActivity() {
     private fun mostrarError(mensaje: String, error: Throwable) {
         Log.e(TAG, mensaje, error)
         if (!isDestroyed) Toast.makeText(this, R.string.error_base_datos, Toast.LENGTH_SHORT).show()
+    }
+
+    /**
+     * Sin conexión no se juega: con un bote común, jugar offline daría datos contradictorios.
+     * Reintentar repite lo que falló; Volver lleva al inicio.
+     */
+    private fun avisarSinConexion(reintentar: () -> Unit) {
+        if (isFinishing || isDestroyed) return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.sin_conexion_titulo)
+            .setMessage(R.string.sin_conexion_mensaje)
+            .setCancelable(false)
+            .setPositiveButton(R.string.btn_reintentar) { _, _ -> reintentar() }
+            .setNegativeButton(R.string.btn_volver) { _, _ -> MainActivity.irAlInicio(this) }
+            .show()
     }
 
     //Bote, saldo y apuesta actuales.
