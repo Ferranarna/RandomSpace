@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    activity_ranking.xml: pantalla del top 10 de todos los jugadores.
+    Barra superior compartida, título, lista de victorias (o un mensaje si está vacía o falla) y botón VOLVER fijo abajo.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/bg_dark"
+    tools:context=".ui.ranking.RankingActivity">
+
+    <!-- ========== BARRA SUPERIOR (compartida) ========== -->
+    <include layout="@layout/barra_superior" />
+
+    <!-- ========== CONTENIDO ========== -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp">
+
+        <include layout="@layout/titulo_pantalla" />
+
+        <View style="@style/Espaciador" />
+
+        <!-- Panel con la lista: ocupa el espacio que sobra -->
+        <LinearLayout
+            style="@style/Panel"
+            android:layout_height="0dp"
+            android:layout_weight="25">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/listaRanking"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                tools:listitem="@layout/item_ranking" />
+
+            <!-- Aviso si no hay victorias o no se ha podido cargar (oculto al principio) -->
+            <TextView
+                android:id="@+id/tvMensaje"
+                style="@style/Texto"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="16dp"
+                android:textSize="20sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <View style="@style/Espaciador" />
+    </LinearLayout>
+
+    <!-- ========== BOTÓN VOLVER (fijo abajo) ========== -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="16dp">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnVolver"
+            style="@style/BotonTitulo"
+            android:background="@drawable/btn_cian"
+            android:text="@string/btn_volver" />
+    </LinearLayout>
+</LinearLayout>
