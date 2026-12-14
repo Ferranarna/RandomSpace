@@ -13,6 +13,8 @@ import com.google.firebase.auth.FirebaseAuth
 import retrofit2.Retrofit
 import com.bugbusters.randomspace.data.remote.BoteApi
 import com.bugbusters.randomspace.data.repository.BoteRepository
+import com.bugbusters.randomspace.data.remote.VictoriasApi
+import com.bugbusters.randomspace.data.repository.VictoriasRepository
 
 /**
  * Aplicación: crea una sola vez la base de datos y el repositorio que comparten todas las pantallas.
@@ -36,6 +38,11 @@ class RandomSpaceApp : Application() {
     val bote: BoteRepository by lazy {
         BoteRepository(retrofit.create(BoteApi::class.java), sesion)
     }
+    // Victorias de todos los jugadores (top 10), en Firebase
+    val victorias: VictoriasRepository by lazy {
+        VictoriasRepository(retrofit.create(VictoriasApi::class.java), sesion)
+    }
+
 
     override fun onCreate() {
         super.onCreate()
