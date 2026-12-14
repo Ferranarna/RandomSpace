@@ -21,6 +21,7 @@ import com.bugbusters.randomspace.audio.ControlMusica
 import com.bugbusters.randomspace.RandomSpaceApp
 import com.bugbusters.randomspace.ui.name.LoginGoogle
 import com.bugbusters.randomspace.ui.name.NameActivity
+import com.bugbusters.randomspace.ui.ranking.RankingActivity
 
 /**
  * Menú desplegable del botón de la hamburguesa, compartido por todas las pantallas.
@@ -84,6 +85,12 @@ object MenuDesplegable {
             abrir(activity, HistoryActivity::class.java)
         }
 
+        // Pantalla Top 10 de todos los jugadores
+        contenido.findViewById<View>(R.id.opcionTop10).setOnClickListener {
+            popup.dismiss()
+            abrir(activity, RankingActivity::class.java)
+        }
+
         // Música: el texto dice si está activada; al pulsar se activa o desactiva
         val opcionMusica = contenido.findViewById<TextView>(R.id.opcionMusica)
         opcionMusica.setText(if (ControlMusica.estaActivada(activity)) R.string.menu_musica_on else R.string.menu_musica_off)
@@ -144,7 +151,8 @@ object MenuDesplegable {
     private fun abrir(activity: Activity, destino: Class<out Activity>) {
         if (activity.javaClass == destino) return
         activity.startActivity(Intent(activity, destino))
-        if (activity is HelpActivity || activity is PrizesActivity || activity is HistoryActivity) {
+        if (activity is HelpActivity || activity is PrizesActivity ||
+            activity is HistoryActivity || activity is RankingActivity) {
             activity.finish()
         }
     }

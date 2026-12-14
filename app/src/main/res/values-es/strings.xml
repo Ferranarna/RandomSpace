@@ -127,4 +127,11 @@
     <string name="sin_conexion_mensaje">El bote es común a todos los jugadores: hace falta internet para jugar.</string>
     <string name="btn_reintentar">REINTENTAR</string>
 
+    <!-- Top 10  -->
+    <string name="menu_top10">TOP 10</string>
+    <string name="ranking_titulo">TOP 10</string>
+    <string name="ranking_vacio">Aún no hay victorias. ¡Sé el primero!</string>
+    <string name="ranking_error">No se ha podido cargar el ranking. Revisa la conexión</string>
+    <string name="ranking_posicion">%1$d.</string>
+
 </resources>

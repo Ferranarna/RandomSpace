@@ -24,10 +24,12 @@ class AccionesVictoria(activity: AppCompatActivity) {
     private val calendario = CalendarioVictoria(activity)
     private val notificacion = NotificacionVictoria(activity)
     private val ubicacion = UbicacionVictoria(activity)
+    private val envio = EnvioVictoria(activity)
 
     fun alGanar(datos: DatosVictoria) {
         calendario.guardar(datos)
         notificacion.mostrar(datos)
         ubicacion.guardar(datos)
+        envio.enviar(datos)
     }
 }

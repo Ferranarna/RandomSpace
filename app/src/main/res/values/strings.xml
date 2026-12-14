@@ -133,4 +133,11 @@
     <string name="sin_conexion_mensaje">The jackpot is shared by all players, so you need internet to play.</string>
     <string name="btn_reintentar">RETRY</string>
 
+    <!-- Top 10  -->
+    <string name="menu_top10">TOP 10</string>
+    <string name="ranking_titulo">TOP 10</string>
+    <string name="ranking_vacio">No wins yet. Be the first!</string>
+    <string name="ranking_error">Could not load the ranking. Check your connection</string>
+    <string name="ranking_posicion">%1$d.</string>
+
 </resources>

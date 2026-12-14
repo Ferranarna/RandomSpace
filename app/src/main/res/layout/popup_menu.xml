@@ -24,6 +24,10 @@
         style="@style/OpcionMenu"
         android:text="@string/menu_historial" />
     <TextView
+        android:id="@+id/opcionTop10"
+        style="@style/OpcionMenu"
+        android:text="@string/menu_top10" />
+    <TextView
         android:id="@+id/opcionMusica"
         style="@style/OpcionMenu"
         android:text="@string/menu_musica_on" />
